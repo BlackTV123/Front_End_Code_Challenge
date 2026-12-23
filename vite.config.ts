@@ -3,6 +3,8 @@ import { defineConfig } from 'vite'
 import { createAuthApi } from './server/auth.mjs'
 
 export default defineConfig(({ mode }) => ({
+  // The production CSP allows same-origin files and blocks data URLs.
+  build: { assetsInlineLimit: 0 },
   plugins: [
     react(),
     {
