@@ -1,0 +1,40 @@
+@import '@fontsource-variable/manrope';
+@import '@fontsource/instrument-serif/400.css';
+
+:root {
+  font-family: 'Manrope Variable', 'Segoe UI', sans-serif;
+  color: #192a24;
+  background: #f8f8f2;
+  color-scheme: light;
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  --heading: 'Instrument Serif', Georgia, serif;
+  --ink: #192a24;
+  --muted: #56635c;
+  --green: #154635;
+  --green-dark: #0c3527;
+  --line: #dbe0d6;
+  --soft-green: #e7eee5;
+  --paper: #fffefa;
+  --error: #a02d26;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+body { margin: 0; min-width: 280px; }
+h1, h2, p, dl, dd { margin: 0; }
+button, input { font: inherit; }
+button { cursor: pointer; }
+button:disabled { cursor: wait; }
+a { color: inherit; }
+svg { flex-shrink: 0; }
+
+:focus-visible {
+  outline: 2px solid #336a52;
+  outline-offset: 4px;
+}
+
+::selection {
+  background: #dce9d8;
+  color: var(--green-dark);
+}
