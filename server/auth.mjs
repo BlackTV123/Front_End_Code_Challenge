@@ -4,7 +4,13 @@ import { rateLimit } from 'express-rate-limit'
 import { validateCredentials } from '../shared/auth.ts'
 import { openStore, sessionLifetime } from './store.mjs'
 
-export function createAuthApi({ origin, databasePath = resolve('.data/accounts.sqlite'), proxyHops = 0, allowedOrigins = [origin] }) {
+export function createAuthApi({
+  origin,
+  databasePath = resolve('.data/accounts.sqlite'),
+  proxyHops = 0,
+  allowedOrigins = [origin],
+  rateLimits = true,
+}) {
   const api = express()
   const store = openStore(databasePath)
   const secure = new URL(origin).protocol === 'https:'
@@ -32,6 +38,7 @@ export function createAuthApi({ origin, databasePath = resolve('.data/accounts.s
       windowMs: 15 * 60 * 1000,
       limit,
       keyGenerator,
+      skip: () => !rateLimits,
       skipSuccessfulRequests: Boolean(keyGenerator),
       standardHeaders: 'draft-8',
       legacyHeaders: false,

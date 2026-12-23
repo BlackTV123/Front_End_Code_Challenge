@@ -10,10 +10,12 @@ export default defineConfig(({ mode }) => ({
       configureServer(server) {
         const port = server.config.server.port
         const origin = `http://127.0.0.1:${port}`
+        const isE2E = mode === 'e2e'
         const { api, close } = createAuthApi({
           origin,
           allowedOrigins: [origin, `http://localhost:${port}`],
-          databasePath: mode === 'e2e' ? ':memory:' : process.env.KHAOJAI_DB_PATH,
+          databasePath: isE2E ? ':memory:' : process.env.KHAOJAI_DB_PATH,
+          rateLimits: !isE2E || server.config.server.host !== '127.0.0.1',
         })
         server.middlewares.use('/api', api)
         server.httpServer?.once('close', close)

@@ -34,7 +34,9 @@ npm start
 npm run test:e2e
 ```
 
-The command starts the app on port 4174 with an in-memory database and runs Cypress headlessly. The tests cover registration, validation, sign-in, session persistence, authenticated and guest redirects, and sign-out. For interactive runs, use `npm run dev:e2e` in one terminal and `npm run cypress:open` in another. If npm skips the Cypress binary download, run `npx cypress install` first.
+The command starts the app on port 4174 and runs Cypress headlessly. The tests cover registration, validation, sign-in, session persistence, authenticated and guest redirects, and sign-out. The loopback E2E server uses an in-memory database and skips request throttling so reruns can create accounts during the same server session. Development and production enforce request limits.
+
+To watch the tests in Chrome, run `npm run test:e2e:headed` with Chrome installed. The browser stays open after the run. For the interactive Cypress launcher, use `npm run dev:e2e` in one terminal and `npm run cypress:open` in another. If npm skips the Cypress binary download, run `npx cypress install` first.
 
 ## How authentication works
 

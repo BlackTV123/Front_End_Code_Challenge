@@ -14,6 +14,7 @@
     "preview": "npm start",
     "dev:e2e": "vite --mode e2e --port 4174",
     "test:e2e": "start-server-and-test dev:e2e http://127.0.0.1:4174 cypress:run",
+    "test:e2e:headed": "start-server-and-test dev:e2e http://127.0.0.1:4174 \"npm run cypress:run -- --headed --browser chrome --no-exit\"",
     "cypress:run": "cypress run",
     "cypress:open": "cypress open"
   },
