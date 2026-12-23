@@ -2,21 +2,29 @@
 @import '@fontsource/instrument-serif/400.css';
 
 :root {
-  font-family: 'Manrope Variable', 'Segoe UI', sans-serif;
-  color: #192a24;
-  background: #f8f8f2;
+  font-family: var(--body-font);
+  color: var(--ink);
+  background: var(--canvas);
   color-scheme: light;
   font-synthesis: none;
   text-rendering: optimizeLegibility;
   -webkit-font-smoothing: antialiased;
+  --body-font: 'Manrope Variable', 'Segoe UI', sans-serif;
   --heading: 'Instrument Serif', Georgia, serif;
-  --ink: #192a24;
-  --muted: #56635c;
-  --green: #154635;
-  --green-dark: #0c3527;
-  --line: #dbe0d6;
-  --soft-green: #e7eee5;
-  --paper: #fffefa;
+  --ink: #17261e;
+  --muted: #4f5e54;
+  --canvas: #f8faf7;
+  --paper: #ffffff;
+  --line: #d9e1da;
+  --control-line: #c4d0c6;
+  --accent: #154734;
+  --accent-active: #0a3021;
+  --accent-soft: #e6f2ea;
+  --focus: #2f855a;
+  --highlight: #ffc800;
+  --photo-tone: #163c2b;
+  --inverse: #f7fcf7;
+  --inverse-muted: #d9e8dc;
   --error: #a02d26;
 }
 
@@ -30,11 +38,11 @@ a { color: inherit; }
 svg { flex-shrink: 0; }
 
 :focus-visible {
-  outline: 2px solid #336a52;
+  outline: 2px solid var(--focus);
   outline-offset: 4px;
 }
 
 ::selection {
-  background: #dce9d8;
-  color: var(--green-dark);
+  background: var(--accent-soft);
+  color: var(--ink);
 }

@@ -1,11 +1,12 @@
 import { useEffect } from 'react'
 import { CircleAlert, LoaderCircle } from 'lucide-react'
-import { BrowserRouter, Link, Navigate, Route, Routes } from 'react-router-dom'
+import { BrowserRouter, Link, Navigate, Route, Routes, useLocation } from 'react-router-dom'
 import { AuthProvider } from './auth/AuthProvider.tsx'
 import { useAuth } from './auth/context.ts'
 import { SiteFrame } from './components/SiteFrame.tsx'
 import { AccountPage } from './pages/AccountPage.tsx'
 import { AuthPage } from './pages/AuthPage.tsx'
+import { HomePage } from './pages/HomePage.tsx'
 import './App.css'
 
 function NotFound() {
@@ -26,6 +27,9 @@ function NotFound() {
 
 function AppRoutes() {
   const { session, retry } = useAuth()
+  const { pathname } = useLocation()
+
+  if (pathname === '/') return <HomePage signedIn={session.status === 'authenticated'} />
 
   if (session.status === 'loading' || session.status === 'unavailable') {
     return (
@@ -50,7 +54,6 @@ function AppRoutes() {
 
   return (
     <Routes>
-      <Route path="/" element={<Navigate to={user ? '/account' : '/login'} replace />} />
       <Route path="/login" element={user ? <Navigate to="/account" replace /> : <AuthPage key="login" mode="login" />} />
       <Route path="/register" element={user ? <Navigate to="/account" replace /> : <AuthPage key="register" mode="register" />} />
       <Route path="/account" element={user ? <AccountPage user={user} /> : <Navigate to="/login" replace />} />

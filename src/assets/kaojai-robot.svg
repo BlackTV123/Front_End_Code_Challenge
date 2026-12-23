@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="400" height="440" viewBox="0 0 400 440">
+  <title>KaoJai.ai robot mascot waving</title>
+  <g fill="none" stroke="#154734" stroke-linecap="square">
+  <path d="M133 300Q98 312 90 345" stroke-width="28"></path>
+  <path d="M267 300Q312 290 328 248" stroke-width="28"></path>
+  <path d="M170 372V400M230 372V400" stroke-width="32"></path>
+  <path d="M200 82V48" stroke-width="10"></path>
+  <path d="M352 232q14 6 18 20M362 208q22 6 30 26" stroke-width="6"></path>
+  </g>
+  <g fill="#154734"><rect x="137" y="396" width="52" height="24" rx="5"></rect><rect x="211" y="396" width="52" height="24" rx="5"></rect></g>
+  <rect x="130" y="272" width="140" height="112" rx="14" fill="#154734"></rect>
+  <rect x="176" y="306" width="48" height="48" rx="8" fill="#ffc800"></rect>
+  <path d="M200 315c2 10 5 13 15 15-10 2-13 5-15 15-2-10-5-13-15-15 10-2 13-5 15-15Z" fill="#ffffff"></path>
+  <path d="M63 80H337Q355 80 355 98V256Q355 274 337 274H140L80 304L85 274H63Q45 274 45 256V98Q45 80 63 80Z" fill="#154734"></path>
+  <rect x="76" y="114" width="248" height="128" rx="18" fill="#ffffff"></rect>
+  <g fill="#154734"><rect x="125" y="143" width="42" height="54" rx="8"></rect><rect x="233" y="143" width="42" height="54" rx="8"></rect></g>
+  <g fill="#ffffff"><rect x="146" y="151" width="14" height="14" rx="2"></rect><rect x="254" y="151" width="14" height="14" rx="2"></rect><rect x="133" y="178" width="7" height="7" rx="1"></rect><rect x="241" y="178" width="7" height="7" rx="1"></rect></g>
+  <g fill="#ff9f9f"><rect x="92" y="198" width="30" height="16" rx="4"></rect><rect x="278" y="198" width="30" height="16" rx="4"></rect></g>
+  <path d="M176 204H224L214 224H186Z" fill="#154734" stroke="#154734" stroke-width="6" stroke-linejoin="round"></path>
+  <rect x="179" y="14" width="42" height="40" rx="7" fill="#ffc800"></rect>
+</svg>

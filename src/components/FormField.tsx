@@ -1,25 +1,24 @@
 import { useState } from 'react'
-import type { ComponentProps, ReactNode } from 'react'
+import type { ComponentProps } from 'react'
 import { Eye, EyeOff } from 'lucide-react'
 
 type FormFieldProps = Omit<ComponentProps<'input'>, 'id' | 'name'> & {
   name: string
   label: string
-  icon: ReactNode
   hint?: string
   error?: string
 }
 
-export function FormField({ name, label, icon, hint, error, type = 'text', ...input }: FormFieldProps) {
+export function FormField({ name, label, hint, error, type = 'text', ...input }: Readonly<FormFieldProps>) {
   const [visible, setVisible] = useState(false)
   const password = type === 'password'
-  const description = error ? `${name}-error` : hint ? `${name}-hint` : undefined
+  const hintId = hint ? `${name}-hint` : undefined
+  const description = error ? `${name}-error` : hintId
 
   return (
     <div className="field">
       <label htmlFor={name}>{label}</label>
       <div className="field-control" data-invalid={Boolean(error)}>
-        <span className="field-icon" aria-hidden="true">{icon}</span>
         <input
           {...input}
           id={name}

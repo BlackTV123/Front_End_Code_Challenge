@@ -1,4 +1,5 @@
 export type User = { id: string; name: string; email: string }
+export type SessionInfo = { user: User; remainingMs: number }
 export type Credentials = { email: string; password: string }
 export type Registration = Credentials & { name: string }
 export type FieldErrors = Partial<Record<keyof Registration | 'confirmation', string>>

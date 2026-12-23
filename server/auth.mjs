@@ -2,14 +2,45 @@ import { resolve } from 'node:path'
 import express from 'express'
 import { rateLimit } from 'express-rate-limit'
 import { validateCredentials } from '../shared/auth.ts'
+import { isWeakPassword } from './passwordPolicy.mjs'
 import { openStore, sessionLifetime } from './store.mjs'
+
+function limitRequests(limit, keyGenerator) {
+  return rateLimit({
+    windowMs: 5 * 60 * 1000,
+    limit,
+    keyGenerator,
+    skipSuccessfulRequests: Boolean(keyGenerator),
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler(request, response) {
+      console.warn('Authentication rate limit reached', { ip: request.ip })
+      response.status(429).json({ message: 'Too many attempts. Please try again in a few minutes.' })
+    },
+  })
+}
+
+function readCredentials(request, response, mode) {
+  const body = request.body
+  const values = {
+    name: typeof body?.name === 'string' ? body.name.trim() : '',
+    email: typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '',
+    password: typeof body?.password === 'string' ? body.password : '',
+  }
+  const fields = validateCredentials(values, mode)
+  if (Object.keys(fields).length) {
+    response.status(400).json({ message: 'Check the highlighted fields.', fields })
+    return null
+  }
+  return values
+}
 
 export function createAuthApi({
   origin,
   databasePath = resolve('.data/accounts.sqlite'),
   proxyHops = 0,
   allowedOrigins = [origin],
-  registrationLimit = 15,
+  registrationLimit = 30,
 }) {
   const api = express()
   const store = openStore(databasePath)
@@ -33,54 +64,31 @@ export function createAuthApi({
   })
   api.use(express.json({ limit: '8kb' }))
 
-  function limitRequests(limit, keyGenerator) {
-    return rateLimit({
-      windowMs: 15 * 60 * 1000,
-      limit,
-      keyGenerator,
-      skipSuccessfulRequests: Boolean(keyGenerator),
-      standardHeaders: 'draft-8',
-      legacyHeaders: false,
-      handler(request, response) {
-        console.warn('Authentication rate limit reached', { ip: request.ip })
-        response.status(429).json({ message: 'Too many attempts. Please try again in a few minutes.' })
-      },
-    })
-  }
-
   function readToken(request) {
     const cookie = request.headers.cookie?.split(/;\s*/).find((part) => part.startsWith(`${cookieName}=`))
     const token = cookie?.slice(cookieName.length + 1)
     return token && /^[A-Za-z0-9_-]{43}$/.test(token) ? token : undefined
   }
 
-  function readCredentials(request, response, mode) {
-    const body = request.body
-    const values = {
-      name: typeof body?.name === 'string' ? body.name.trim() : '',
-      email: typeof body?.email === 'string' ? body.email.trim().toLowerCase() : '',
-      password: typeof body?.password === 'string' ? body.password : '',
-    }
-    const fields = validateCredentials(values, mode)
-    if (Object.keys(fields).length) {
-      response.status(400).json({ message: 'Check the highlighted fields.', fields })
-      return null
-    }
-    return values
-  }
-
-  function sendSession(response, status, { user, token }) {
+  function sendSession(response, status, { user, token, remainingMs }) {
     response.cookie(cookieName, token, { ...cookieOptions, maxAge: sessionLifetime })
-    response.status(status).json({ user })
+    response.status(status).json({ user, remainingMs })
   }
 
   api.post('/auth/register', limitRequests(registrationLimit), async (request, response) => {
     const values = readCredentials(request, response, 'register')
     if (!values) return
+    if (isWeakPassword(values.password)) {
+      response.status(400).json({
+        message: 'Choose a stronger password.',
+        fields: { password: 'This password is easy to guess. Try several unrelated words.' },
+      })
+      return
+    }
 
     const session = await store.register(values, readToken(request))
     if (!session) {
-      response.status(409).json({ message: 'An account already uses this email. Sign in to continue.' })
+      response.status(409).json({ message: 'Could not create your account. Check your details or try signing in.' })
       return
     }
     sendSession(response, 201, session)
@@ -103,12 +111,12 @@ export function createAuthApi({
   })
 
   api.get('/auth/session', (request, response) => {
-    const user = store.getUser(readToken(request))
-    if (!user) {
+    const session = store.getSession(readToken(request), { touch: request.query.checkOnly !== '1' })
+    if (!session) {
       response.status(401).json({ message: 'Sign in to continue.' })
       return
     }
-    response.json({ user })
+    response.json(session)
   })
 
   api.post('/auth/logout', (request, response) => {

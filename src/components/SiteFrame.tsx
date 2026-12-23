@@ -1,20 +1,21 @@
-import { ArrowUpRight, Asterisk } from 'lucide-react'
 import type { ReactNode } from 'react'
 import { Link } from 'react-router-dom'
+import wordmark from '../assets/kaojai-ai-wordmark.svg'
+import { useAuth } from '../auth/context.ts'
+import { AccountNav } from './AccountNav.tsx'
 
-export function SiteFrame({ children, headerAction }: { children: ReactNode; headerAction?: ReactNode }) {
+type SiteFrameProps = { children: ReactNode; headerAction?: ReactNode; className?: string }
+
+export function SiteFrame({ children, headerAction, className }: Readonly<SiteFrameProps>) {
+  const { session } = useAuth()
+
   return (
-    <div className="site-frame">
+    <div className={className ? `site-frame ${className}` : 'site-frame'}>
       <header className="site-header">
-        <Link to="/" className="brand" aria-label="Khaojai IT home">
-          <span className="brand-mark"><Asterisk size={25} strokeWidth={3} aria-hidden="true" /></span>
-          <span>Khaojai<span className="brand-it"> IT</span></span>
+        <Link to="/" className="brand" aria-label="KaoJai.ai home">
+          <img src={wordmark} alt="" width="630" height="145" />
         </Link>
-        {headerAction ?? (
-          <a className="about-link" href="https://khaojai.it/" target="_blank" rel="noreferrer">
-            About Khaojai IT <ArrowUpRight size={16} aria-hidden="true" />
-          </a>
-        )}
+        {session.status === 'authenticated' ? <AccountNav /> : headerAction}
       </header>
       {children}
       <footer className="site-footer">© {new Date().getFullYear()} Khaojai IT</footer>

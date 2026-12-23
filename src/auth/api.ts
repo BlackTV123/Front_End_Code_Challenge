@@ -1,4 +1,4 @@
-import type { Credentials, FieldErrors, Registration, User } from '../../shared/auth.ts'
+import type { Credentials, FieldErrors, Registration, SessionInfo } from '../../shared/auth.ts'
 
 export class AuthError extends Error {
   status: number
@@ -38,8 +38,9 @@ function post<T>(path: string, body: object = {}) {
 }
 
 export const authApi = {
-  session: (signal?: AbortSignal) => request<{ user: User }>('session', { signal }),
-  login: (credentials: Credentials) => post<{ user: User }>('login', credentials),
-  register: (registration: Registration) => post<{ user: User }>('register', registration),
+  session: (signal: AbortSignal, checkOnly: boolean) =>
+    request<SessionInfo>(checkOnly ? 'session?checkOnly=1' : 'session', { signal }),
+  login: (credentials: Credentials) => post<SessionInfo>('login', credentials),
+  register: (registration: Registration) => post<SessionInfo>('register', registration),
   logout: () => post<void>('logout'),
 }

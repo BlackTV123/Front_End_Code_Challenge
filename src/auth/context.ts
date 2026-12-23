@@ -1,9 +1,9 @@
 import { createContext, useContext } from 'react'
-import type { Credentials, Registration, User } from '../../shared/auth.ts'
+import type { Credentials, Registration, SessionInfo } from '../../shared/auth.ts'
 
 export type Session =
   | { status: 'loading' | 'guest' | 'unavailable' }
-  | { status: 'authenticated'; user: User }
+  | ({ status: 'authenticated' } & SessionInfo)
 
 type AuthContext = {
   session: Session
