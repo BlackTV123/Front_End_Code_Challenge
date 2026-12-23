@@ -1,8 +1,8 @@
 import type { Credentials, FieldErrors, Registration, SessionInfo } from '../../shared/auth.ts'
 
 export class AuthError extends Error {
-  status: number
-  fields?: FieldErrors
+  readonly status: number
+  readonly fields?: FieldErrors
 
   constructor(message: string, status: number, fields?: FieldErrors) {
     super(message)
@@ -24,7 +24,8 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
   if (response.status === 204) return undefined as T
   const body = await response.json().catch(() => null)
   if (!response.ok || body === null) {
-    throw new AuthError(body?.message ?? 'Something went wrong. Please try again.', response.status, body?.fields)
+    const message = body?.message ?? 'Something went wrong. Please try again.'
+    throw new AuthError(message, response.status, body?.fields)
   }
   return body as T
 }
@@ -38,8 +39,10 @@ function post<T>(path: string, body: object = {}) {
 }
 
 export const authApi = {
-  session: (signal: AbortSignal, checkOnly: boolean) =>
-    request<SessionInfo>(checkOnly ? 'session?checkOnly=1' : 'session', { signal }),
+  session({ signal, checkOnly }: { signal: AbortSignal; checkOnly: boolean }) {
+    const path = checkOnly ? 'session?checkOnly=1' : 'session'
+    return request<SessionInfo>(path, { signal })
+  },
   login: (credentials: Credentials) => post<SessionInfo>('login', credentials),
   register: (registration: Registration) => post<SessionInfo>('register', registration),
   logout: () => post<void>('logout'),

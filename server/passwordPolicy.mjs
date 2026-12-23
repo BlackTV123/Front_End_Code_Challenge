@@ -2,10 +2,17 @@ import { ZxcvbnFactory } from '@zxcvbn-ts/core'
 import { adjacencyGraphs, dictionary } from '@zxcvbn-ts/language-common'
 import { passwordMax } from '../shared/auth.ts'
 
-// Keep the dictionary and the strength check on the server. No external requests.
-const estimator = new ZxcvbnFactory({ dictionary, graphs: adjacencyGraphs, maxLength: passwordMax })
+const minimumScore = 2
 const commonPasswords = new Set(dictionary['passwords-common'])
+const estimator = new ZxcvbnFactory({
+  dictionary,
+  graphs: adjacencyGraphs,
+  maxLength: passwordMax,
+})
 
 export function isWeakPassword(password) {
-  return commonPasswords.has(password.toLowerCase()) || estimator.check(password).score < 2
+  if (commonPasswords.has(password.toLowerCase())) return true
+
+  const { score } = estimator.check(password)
+  return score < minimumScore
 }

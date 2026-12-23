@@ -5,7 +5,7 @@ export type Session =
   | { status: 'loading' | 'guest' | 'unavailable' }
   | ({ status: 'authenticated' } & SessionInfo)
 
-type AuthContext = {
+type AuthContextValue = {
   session: Session
   login: (credentials: Credentials) => Promise<void>
   register: (registration: Registration) => Promise<void>
@@ -13,10 +13,10 @@ type AuthContext = {
   retry: () => void
 }
 
-export const authContext = createContext<AuthContext | null>(null)
+export const AuthContext = createContext<AuthContextValue | null>(null)
 
 export function useAuth() {
-  const auth = useContext(authContext)
+  const auth = useContext(AuthContext)
   if (!auth) throw new Error('The authentication provider is missing.')
   return auth
 }

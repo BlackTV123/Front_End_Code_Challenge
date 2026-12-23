@@ -1,4 +1,4 @@
-const password = 'Cypress test passphrase 42'
+const testPassword = 'Cypress test passphrase 42'
 
 afterEach(function () {
   if (this.currentTest.state === 'passed') {
@@ -7,10 +7,15 @@ afterEach(function () {
 })
 
 function makeAccount() {
-  return { name: 'Alex Morgan', email: `alex-${crypto.randomUUID()}@example.test`, password }
+  return {
+    name: 'Alex Morgan',
+    email: `alex-${crypto.randomUUID()}@example.test`,
+    password: testPassword,
+  }
 }
 
-function seedAccount(account) {
+function registerViaApi() {
+  const account = makeAccount()
   cy.request({
     method: 'POST',
     url: '/api/auth/register',
@@ -18,12 +23,27 @@ function seedAccount(account) {
     body: account,
   }).its('status').should('eq', 201)
   cy.clearCookies()
+  return account
 }
 
-function fillLogin(email, enteredPassword = password) {
+function submitLogin(email, password = testPassword) {
   cy.get('#email').clear().type(email)
-  cy.get('#password').clear().type(enteredPassword)
+  cy.get('#password').clear().type(password, { log: false })
   cy.contains('button', 'Sign in').click()
+}
+
+function signInNewUser() {
+  const account = registerViaApi()
+  cy.visit('/login')
+  submitLogin(account.email)
+  cy.location('pathname').should('eq', '/account')
+  return account
+}
+
+function expectGuestSession() {
+  cy.request({ url: '/api/auth/session', failOnStatusCode: false })
+    .its('status')
+    .should('eq', 401)
 }
 
 describe('Account authentication', () => {
@@ -33,7 +53,10 @@ describe('Account authentication', () => {
 
     cy.visit('/')
     cy.contains('h1', 'AI built around the way you work.').should('be.visible')
-    cy.get('img[alt="KaoJai.ai robot mascot waving"]').should('be.visible')
+    cy.get('.home-hero-media img')
+      .should('be.visible')
+      .and('have.attr', 'alt', 'KaoJai.ai robot mascot waving')
+    cy.get('.home-hero-media img').its('0.naturalWidth').should('be.greaterThan', 0)
     cy.contains('main a', 'Create an account').should('have.attr', 'href', '/register')
     cy.contains('nav a', 'Sign in').should('have.attr', 'href', '/login')
     cy.contains('nav a', 'Start for free').should('be.visible').click()
@@ -58,8 +81,8 @@ describe('Account authentication', () => {
     cy.document().then(({ documentElement }) => {
       expect(documentElement.scrollWidth).to.equal(documentElement.clientWidth)
     })
-    cy.get('#password').clear().type(password)
-    cy.get('#confirmation').clear().type(password)
+    cy.get('#password').clear().type(account.password, { log: false })
+    cy.get('#confirmation').clear().type(account.password, { log: false })
     cy.contains('button', 'Create account').click()
     cy.location('pathname').should('eq', '/account')
     cy.contains('h1', 'Welcome, Alex.').should('be.visible')
@@ -79,8 +102,9 @@ describe('Account authentication', () => {
     cy.visit('/register')
     cy.get('#name').type(account.name)
     cy.get('#email').type(account.email)
-    cy.get('#password').type('123456789012345')
-    cy.get('#confirmation').type('123456789012345')
+    const predictablePassword = '123456789012345'
+    cy.get('#password').type(predictablePassword, { log: false })
+    cy.get('#confirmation').type(predictablePassword, { log: false })
     cy.contains('button', 'Create account').click()
     cy.get('#password-error').should('contain.text', 'easy to guess')
     cy.getCookie('khaojai_session').should('be.null')
@@ -88,14 +112,13 @@ describe('Account authentication', () => {
   })
 
   it('shows a generic error for invalid credentials and signs in with valid credentials', () => {
-    const account = makeAccount()
-    seedAccount(account)
+    const account = registerViaApi()
 
     cy.visit('/login')
-    fillLogin(account.email, 'wrong password')
+    submitLogin(account.email, 'wrong password')
     cy.get('[role="alert"]').should('contain.text', 'Email or password is incorrect.')
     cy.location('pathname').should('eq', '/login')
-    fillLogin(account.email.toUpperCase())
+    submitLogin(account.email.toUpperCase())
     cy.location('pathname').should('eq', '/account')
     cy.getCookie('khaojai_session').should('have.property', 'httpOnly', true)
     cy.reload()
@@ -103,14 +126,13 @@ describe('Account authentication', () => {
   })
 
   it('redirects guests from the account and redirects authenticated users away from auth forms', () => {
-    const account = makeAccount()
-    seedAccount(account)
+    const account = registerViaApi()
 
-    cy.request({ url: '/api/auth/session', failOnStatusCode: false }).its('status').should('eq', 401)
+    expectGuestSession()
     cy.visit('/account')
     cy.location('pathname').should('eq', '/login')
     cy.contains('h1', 'Welcome back').should('be.visible')
-    fillLogin(account.email)
+    submitLogin(account.email)
     cy.location('pathname').should('eq', '/account')
     cy.visit('/register')
     cy.location('pathname').should('eq', '/account')
@@ -119,25 +141,17 @@ describe('Account authentication', () => {
   })
 
   it('clears the session on sign-out and protects the account after refresh', () => {
-    const account = makeAccount()
-    seedAccount(account)
-
-    cy.visit('/login')
-    fillLogin(account.email)
-    cy.location('pathname').should('eq', '/account')
+    signInNewUser()
     cy.contains('button', 'Sign out').click()
     cy.location('pathname').should('eq', '/login')
     cy.getCookie('khaojai_session').should('be.null')
     cy.visit('/account')
     cy.location('pathname').should('eq', '/login')
-    cy.request({ url: '/api/auth/session', failOnStatusCode: false }).its('status').should('eq', 401)
+    expectGuestSession()
   })
 
   it('clears the profile when another tab reports a session change after logout', () => {
-    const account = makeAccount()
-    seedAccount(account)
-    cy.visit('/login')
-    fillLogin(account.email)
+    const account = signInNewUser()
     cy.contains('dd', account.email).should('be.visible')
     cy.request({
       method: 'POST',
@@ -155,11 +169,7 @@ describe('Account authentication', () => {
   })
 
   it('lets a signed-in user sign out directly from the home header', () => {
-    const account = makeAccount()
-    seedAccount(account)
-    cy.visit('/login')
-    fillLogin(account.email)
-    cy.location('pathname').should('eq', '/account')
+    signInNewUser()
     cy.get('a[aria-label="KaoJai.ai home"]').click()
     cy.location('pathname').should('eq', '/')
     cy.contains('header a', 'Profile').should('be.visible')
@@ -170,78 +180,82 @@ describe('Account authentication', () => {
   })
 })
 
-describe('Desktop authentication curtain', () => {
-  function movePointer(offset) {
-    cy.window().then((window) => {
-      const center = window.document.documentElement.clientWidth / 2
-      window.dispatchEvent(new window.PointerEvent('pointermove', { pointerType: 'mouse', clientX: center + offset }))
-    })
-  }
+function checkPasswordToggle(field) {
+  const toggle = `button[aria-controls="${field}"] svg`
+  cy.get(toggle).click()
+  cy.get(`#${field}`).should('have.attr', 'type', 'text')
+  expectCurtainOpen(true)
 
-  function expectOpen(open) {
-    cy.get('.auth-layout').should('have.attr', 'data-curtain-open', String(open))
-  }
+  cy.get(toggle).click()
+  cy.get(`#${field}`).should('have.attr', 'type', 'password')
+  expectCurtainOpen(true)
+}
+
+function movePointerFromCenter(offset) {
+  cy.window().then((window) => {
+    const center = window.document.documentElement.clientWidth / 2
+    const event = new window.PointerEvent('pointermove', { pointerType: 'mouse', clientX: center + offset })
+    window.dispatchEvent(event)
+  })
+}
+
+function expectCurtainOpen(open) {
+  cy.get('.auth-layout').should('have.attr', 'data-curtain-open', String(open))
+}
+
+describe('Desktop authentication curtain', () => {
+  const expandedFormWidth = 480
+  const beyondFormEdge = expandedFormWidth / 2 + 41
 
   it('keeps sign-in centered through password toggles and outside clicks until navigation', () => {
     cy.viewport(1440, 900)
     cy.visit('/login')
     cy.contains('h1', 'Welcome back').should('be.visible')
     cy.contains('About Khaojai IT').should('not.exist')
-    movePointer(-1)
-    expectOpen(false)
+    movePointerFromCenter(-1)
+    expectCurtainOpen(false)
     cy.get('#email').click()
-    expectOpen(true)
+    expectCurtainOpen(true)
 
     cy.get('.auth-form').should(([form]) => {
       const { left, width } = form.getBoundingClientRect()
       const center = form.ownerDocument.documentElement.clientWidth / 2
-      expect(width).to.be.closeTo(480, 1)
+      expect(width).to.be.closeTo(expandedFormWidth, 1)
       expect(left + width / 2).to.be.closeTo(center, 1)
     })
 
-    movePointer(281)
-    expectOpen(true)
+    movePointerFromCenter(beyondFormEdge)
+    expectCurtainOpen(true)
     cy.window().then((window) => {
-      window.document.documentElement.dispatchEvent(new window.PointerEvent('pointerleave', { pointerType: 'mouse' }))
+      const event = new window.PointerEvent('pointerleave', { pointerType: 'mouse' })
+      window.document.documentElement.dispatchEvent(event)
     })
-    expectOpen(true)
+    expectCurtainOpen(true)
     cy.get('.auth-layout').click('right')
-    expectOpen(true)
-    cy.get('.password-toggle svg').click()
-    cy.get('#password').should('have.attr', 'type', 'text')
-    expectOpen(true)
-    cy.get('.password-toggle svg').click()
-    cy.get('#password').should('have.attr', 'type', 'password')
-    expectOpen(true)
+    expectCurtainOpen(true)
+    checkPasswordToggle('password')
     cy.contains('button', 'Show image').should('not.exist')
     cy.contains('nav a', 'Create an account').click()
     cy.location('pathname').should('eq', '/register')
-    expectOpen(false)
+    expectCurtainOpen(false)
   })
 
   it('opens on typing and keeps registration centered through both password toggles and resizing', () => {
     cy.viewport(1440, 900)
     cy.visit('/register')
     cy.get('#name').focus()
-    expectOpen(false)
+    expectCurtainOpen(false)
     cy.get('#name').type('Alex')
-    expectOpen(true)
-    for (const field of ['password', 'confirmation']) {
-      const toggle = `button[aria-controls="${field}"] svg`
-      cy.get(toggle).click()
-      cy.get(`#${field}`).should('have.attr', 'type', 'text')
-      expectOpen(true)
-      cy.get(toggle).click()
-      cy.get(`#${field}`).should('have.attr', 'type', 'password')
-      expectOpen(true)
-    }
+    expectCurtainOpen(true)
+    checkPasswordToggle('password')
+    checkPasswordToggle('confirmation')
     cy.get('footer').click()
     cy.viewport(900, 900)
     cy.get('.auth-art').should('not.be.visible')
     cy.viewport(1440, 900)
-    expectOpen(true)
+    expectCurtainOpen(true)
     cy.contains('nav a', 'Sign in').click()
     cy.location('pathname').should('eq', '/login')
-    expectOpen(false)
+    expectCurtainOpen(false)
   })
 })

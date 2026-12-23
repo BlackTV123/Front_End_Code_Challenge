@@ -1,22 +1,25 @@
-import { useEffect } from 'react'
 import { ArrowRight } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import robot from '../assets/kaojai-robot.svg'
 import { SiteFrame } from '../components/SiteFrame.tsx'
 import './HomePage.css'
 
-export function HomePage({ signedIn }: Readonly<{ signedIn: boolean }>) {
-  useEffect(() => {
-    document.title = 'Khaojai IT | AI built around the way you work'
-  }, [])
-
+function GuestNavigation() {
   return (
-    <SiteFrame className="home-frame" headerAction={(
-      <nav className="home-nav" aria-label="Main navigation">
-        <Link className="button button-secondary" to="/login">Sign in</Link>
-        <Link className="button button-primary" to="/register">Start for free</Link>
-      </nav>
-    )}>
+    <nav className="home-nav" aria-label="Main navigation">
+      <Link className="button button-secondary" to="/login">Sign in</Link>
+      <Link className="button button-primary" to="/register">Start for free</Link>
+    </nav>
+  )
+}
+
+export function HomePage({ signedIn }: Readonly<{ signedIn: boolean }>) {
+  return (
+    <SiteFrame
+      title="Khaojai IT | AI built around the way you work"
+      className="home-frame"
+      guestNavigation={<GuestNavigation />}
+    >
       <main className="home-page">
         <section className="home-hero" aria-labelledby="home-title">
           <div className="home-hero-content">

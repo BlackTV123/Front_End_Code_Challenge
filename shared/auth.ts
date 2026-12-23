@@ -7,6 +7,9 @@ export type AuthMode = 'login' | 'register'
 
 export const passwordMin = 15
 export const passwordMax = 128
+const maxNameLength = 100
+const maxEmailLength = 254
+const emailPattern = /^[^\s@]+@[^\s@]+\.[^\s@]+$/u
 
 export function validateCredentials(values: Registration, mode: AuthMode): FieldErrors {
   const errors: FieldErrors = {}
@@ -15,17 +18,22 @@ export function validateCredentials(values: Registration, mode: AuthMode): Field
   const passwordLength = Array.from(values.password).length
 
   if (mode === 'register') {
-    if (!name) errors.name = 'Enter your full name.'
-    else if (name.length > 100) errors.name = 'Use 100 characters or fewer.'
+    if (!name) {
+      errors.name = 'Enter your full name.'
+    } else if (name.length > maxNameLength) {
+      errors.name = `Use ${maxNameLength} characters or fewer.`
+    }
   }
 
-  if (!email) errors.email = 'Enter your email address.'
-  else if (email.length > 254 || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/u.test(email)) {
+  if (!email) {
+    errors.email = 'Enter your email address.'
+  } else if (email.length > maxEmailLength || !emailPattern.test(email)) {
     errors.email = 'Enter a valid email address.'
   }
 
-  if (!passwordLength) errors.password = 'Enter your password.'
-  else if (mode === 'register' && passwordLength < passwordMin) {
+  if (!passwordLength) {
+    errors.password = 'Enter your password.'
+  } else if (mode === 'register' && passwordLength < passwordMin) {
     errors.password = `Use at least ${passwordMin} characters.`
   } else if (passwordLength > passwordMax) {
     errors.password = `Use ${passwordMax} characters or fewer.`

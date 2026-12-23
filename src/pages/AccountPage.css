@@ -1,0 +1,113 @@
+.account-layout {
+  display: grid;
+  gap: 24px;
+  padding-block: 20px;
+}
+.account-banner {
+  display: flex;
+  align-items: flex-end;
+  min-height: 288px;
+  padding: clamp(24px, 5vw, 56px);
+  border-radius: 24px;
+  color: var(--inverse);
+  background:
+    linear-gradient(90deg, #0a1d13 5%, #0a1d13e6 50%, #0a1d135c),
+    url('../assets/kaojai-studio.webp') 75% 48% / cover var(--photo-tone);
+}
+.account-intro { min-width: 0; }
+
+.account-intro h1 {
+  overflow-wrap: anywhere;
+  font: 400 clamp(3rem, 4.4vw, 4.15rem) / 0.98 var(--heading);
+  letter-spacing: -0.035em;
+}
+
+.account-intro p {
+  margin-top: 12px;
+  color: var(--inverse-muted);
+  font-size: 0.91rem;
+  line-height: 1.55;
+}
+
+.heading-icon {
+  width: 52px;
+  height: 52px;
+  display: grid;
+  place-items: center;
+  border: 1px solid #fffaf040;
+  border-radius: 14px;
+  color: var(--inverse);
+  background: #fffaf01a;
+  margin-bottom: 19px;
+}
+
+.profile-card {
+  width: min(100%, 690px);
+  padding: clamp(20px, 4vw, 32px);
+  border: 1px solid var(--line);
+  border-radius: 16px;
+  background: var(--paper);
+}
+.profile-header {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+}
+.profile-header h2 {
+  font-weight: 800;
+  font-size: 1.13rem;
+  letter-spacing: -0.035em;
+}
+.avatar {
+  width: 46px;
+  height: 46px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink);
+  background: var(--accent-soft);
+  font-weight: 800;
+  font-size: 0.83rem;
+}
+.profile-details {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 20px;
+  margin-top: 22px;
+  padding-block: 20px;
+  border-block: 1px solid var(--line);
+}
+.profile-details dt {
+  color: var(--muted);
+  font-size: 0.77rem;
+  font-weight: 700;
+}
+.profile-details dd {
+  margin-top: 5px;
+  font-size: 0.94rem;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+.profile-session {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  margin-top: 16px;
+  color: var(--ink);
+  font-size: 0.8rem;
+  font-weight: 800;
+}
+
+@media (max-width: 800px) {
+  .account-banner {
+    min-height: 245px;
+    border-radius: 18px;
+  }
+}
+
+@media (max-width: 420px) {
+  .profile-details {
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+}

@@ -1,69 +1,82 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
-import type { ReactNode } from 'react'
+import { useCallback, useEffect, useRef, useState, type ReactNode } from 'react'
 import type { Credentials, Registration } from '../../shared/auth.ts'
 import { authApi, AuthError } from './api.ts'
-import { authContext } from './context.ts'
-import type { Session } from './context.ts'
+import { AuthContext, type Session } from './context.ts'
+
+const sessionCheckTimeoutMs = 10_000
 
 export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
   const [session, setSession] = useState<Session>({ status: 'loading' })
-  const currentCheck = useRef<AbortController | null>(null)
-  const channel = useRef<BroadcastChannel | null>(null)
+  const activeCheck = useRef<AbortController | null>(null)
+  const sessionChannel = useRef<BroadcastChannel | null>(null)
 
-  const refresh = useCallback((checkOnly = false) => {
-    currentCheck.current?.abort()
+  const refreshSession = useCallback(({ checkOnly = false } = {}) => {
+    // An older response must never replace a newer sign-in or sign-out.
+    activeCheck.current?.abort()
     const controller = new AbortController()
-    currentCheck.current = controller
-    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(10_000)])
-    authApi.session(signal, checkOnly).then(info => {
-      if (!controller.signal.aborted) setSession({ status: 'authenticated', ...info })
-    }).catch((error: unknown) => {
-      if (controller.signal.aborted) return
-      setSession({ status: error instanceof AuthError && error.status === 401 ? 'guest' : 'unavailable' })
-    })
+    activeCheck.current = controller
+    const signal = AbortSignal.any([controller.signal, AbortSignal.timeout(sessionCheckTimeoutMs)])
+
+    authApi.session({ signal, checkOnly })
+      .then(info => {
+        if (controller.signal.aborted) return
+        setSession({ status: 'authenticated', ...info })
+      })
+      .catch((error: unknown) => {
+        if (controller.signal.aborted) return
+        const isGuest = error instanceof AuthError && error.status === 401
+        setSession({ status: isGuest ? 'guest' : 'unavailable' })
+      })
   }, [])
 
+  const recheckWithoutRenewing = useCallback(() => {
+    setSession({ status: 'loading' })
+    refreshSession({ checkOnly: true })
+  }, [refreshSession])
+
   useEffect(() => {
-    const onVisible = () => {
-      if (document.visibilityState === 'visible') refresh()
-    }
-    const onRestore = (event: PageTransitionEvent) => {
-      if (event.persisted) refresh(true)
+    function onVisibilityChange() {
+      if (document.visibilityState === 'visible') refreshSession()
     }
 
-    if ('BroadcastChannel' in window) {
-      channel.current = new BroadcastChannel('khaojai-auth')
-      channel.current.onmessage = () => {
-        setSession({ status: 'loading' })
-        refresh(true)
-      }
+    function onPageShow(event: PageTransitionEvent) {
+      if (event.persisted) refreshSession({ checkOnly: true })
     }
-    document.addEventListener('visibilitychange', onVisible)
-    window.addEventListener('pageshow', onRestore)
-    refresh()
+
+    document.addEventListener('visibilitychange', onVisibilityChange)
+    window.addEventListener('pageshow', onPageShow)
+    refreshSession()
 
     return () => {
-      currentCheck.current?.abort()
-      channel.current?.close()
-      document.removeEventListener('visibilitychange', onVisible)
-      window.removeEventListener('pageshow', onRestore)
+      activeCheck.current?.abort()
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      window.removeEventListener('pageshow', onPageShow)
     }
-  }, [refresh])
+  }, [refreshSession])
+
+  useEffect(() => {
+    if (!('BroadcastChannel' in window)) return
+
+    const channel = new BroadcastChannel('khaojai-auth')
+    sessionChannel.current = channel
+    channel.onmessage = recheckWithoutRenewing
+
+    return () => {
+      channel.close()
+      sessionChannel.current = null
+    }
+  }, [recheckWithoutRenewing])
 
   useEffect(() => {
     if (session.status !== 'authenticated') return
-    // A timer or another tab must never extend an idle session.
-    const timer = window.setTimeout(() => {
-      setSession({ status: 'loading' })
-      refresh(true)
-    }, session.remainingMs)
+    const timer = window.setTimeout(recheckWithoutRenewing, session.remainingMs)
     return () => window.clearTimeout(timer)
-  }, [refresh, session])
+  }, [recheckWithoutRenewing, session])
 
   function publishSession(next: Session) {
-    currentCheck.current?.abort()
+    activeCheck.current?.abort()
     setSession(next)
-    channel.current?.postMessage('changed')
+    sessionChannel.current?.postMessage('changed')
   }
 
   async function login(credentials: Credentials) {
@@ -83,8 +96,12 @@ export function AuthProvider({ children }: Readonly<{ children: ReactNode }>) {
 
   function retry() {
     setSession({ status: 'loading' })
-    refresh()
+    refreshSession()
   }
 
-  return <authContext.Provider value={{ session, login, register, logout, retry }}>{children}</authContext.Provider>
+  return (
+    <AuthContext.Provider value={{ session, login, register, logout, retry }}>
+      {children}
+    </AuthContext.Provider>
+  )
 }
