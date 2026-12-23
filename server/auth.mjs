@@ -9,7 +9,7 @@ export function createAuthApi({
   databasePath = resolve('.data/accounts.sqlite'),
   proxyHops = 0,
   allowedOrigins = [origin],
-  rateLimits = true,
+  registrationLimit = 15,
 }) {
   const api = express()
   const store = openStore(databasePath)
@@ -38,7 +38,6 @@ export function createAuthApi({
       windowMs: 15 * 60 * 1000,
       limit,
       keyGenerator,
-      skip: () => !rateLimits,
       skipSuccessfulRequests: Boolean(keyGenerator),
       standardHeaders: 'draft-8',
       legacyHeaders: false,
@@ -75,7 +74,7 @@ export function createAuthApi({
     response.status(status).json({ user })
   }
 
-  api.post('/auth/register', limitRequests(15), async (request, response) => {
+  api.post('/auth/register', limitRequests(registrationLimit), async (request, response) => {
     const values = readCredentials(request, response, 'register')
     if (!values) return
 
